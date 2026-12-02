@@ -18,6 +18,22 @@ The frontend bundles the repository-root `alloc8.students.csv` directly with Vit
 Update that CSV and rebuild/redeploy the client to publish new allocation data.
 The CSV must be included in the checkout used to build the client.
 
+The final source is `Btech23 Kalam Hostel Room alloc8 list.xlsx`. From the repository
+root, with Python `openpyxl` installed, regenerate the student, room and vacancy
+exports using the confirmed conflict resolutions:
+
+```bash
+python3 data-gen/sync_final_allocations.py --duplicate-room 2301MC37=KalamD-618-btech23 --use-room-details --derive-occupancy --write
+```
+
+Omit `--write` to verify the exports against the workbook. Room Details takes
+precedence over Room No, and occupancy is the actual number of assigned students.
+Blank student rows describe vacancies; an assigned student takes precedence when
+a room also appears in the workbook's vacant-room section. The original workbook
+is preserved. See `data-gen/final-allocation-audit.md` for reconciliation findings.
+The prebooking and retained-room planning files are historical inputs, not final
+allocation exports. This command does not update a deployed database or website.
+
 Microsoft sign-in identifies the student's roll number. After sign-in, students go
 directly to `/success`; old booking, registration and SMP links redirect there too.
 All visitors can open the frontend without a URL passcode. No Alloc8 backend, database, or

@@ -6,6 +6,31 @@ import { createStudentLookup, parseStudentsCsv } from "./studentAllocations.mjs"
 
 const csv = readFileSync(new URL("../../../alloc8.students.csv", import.meta.url), "utf8");
 
+test("final workbook corrections reach student results and PDF data", () => {
+  const lookup = createStudentLookup(csv);
+  const expectedRooms = {
+    "2301MC37": "618", "2301MC61": "002", "2301ME19": "003",
+    "2302MT08": "004", "2301CT22": "005", "2301CE64": "006", "2301CT16": "007",
+  };
+  for (const [roll, room] of Object.entries(expectedRooms)) {
+    assert.equal(lookup(roll).room, `KalamD-${room}-btech23`);
+    assert.equal(lookup(roll).roomNum, room);
+  }
+  assert.equal(lookup("2301MC44"), null);
+  assert.equal(lookup("2301cs91").room, "KalamB-709-btech23");
+  const students = parseStudentsCsv(csv);
+  assert.equal(students.length, 538);
+  const rooms = new Map();
+  for (const student of students) {
+    rooms.set(student.room, (rooms.get(student.room) || 0) + 1);
+  }
+  assert.equal([...rooms.values()].filter((count) => count === 1).length, 440);
+  assert.equal([...rooms.values()].filter((count) => count === 2).length, 49);
+  for (const student of students) {
+    assert.equal(Number(lookup(student.rollnum).occupancy), rooms.get(student.room));
+  }
+});
+
 test("every exported student resolves with room numbers and matching roommates", () => {
   const students = parseStudentsCsv(csv);
   const lookup = createStudentLookup(csv);
