@@ -44,9 +44,11 @@ Results use the CSV's name, room and occupancy. Roommates are other students wit
 the same room ID; blank occupancy is derived from the number of occupants in the
 CSV. A room assignment is displayed even if the `allocated` flag is blank.
 Missing students or room assignments show an unavailable message without a booking
-redirect. PDF downloads use the same displayed data.
+redirect. PDF downloads use the same allocation data, rendered directly as PDF
+text and shapes rather than a screenshot of the page. Both include the dated
+amber verification strip and a green check. PDF generation times use IST.
 
 The CSV is bundled into public frontend assets, so its contents are downloadable
 by visitors. Client-side sign-in does not make those assets private.
 
-Run allocation checks with `node --test src/lib/studentAllocations.test.mjs`.
+Run allocation and PDF checks with `node --test src/lib/studentAllocations.test.mjs src/lib/allocationPdf.test.mjs`.

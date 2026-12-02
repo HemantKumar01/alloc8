@@ -1,11 +1,11 @@
 import { getName, getRollNumber } from "@/lib/auth_utility";
 import Spinner from "@/components/spinner";
 import Header from "@/components/Header";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import Footer from "@/components/Footer";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { CircleCheck } from "lucide-react";
+import { createAllocationPdf, VERIFICATION_TEXT } from "@/lib/allocationPdf.mjs";
 import { InteractionStatus } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 
@@ -25,28 +25,28 @@ const SuccessPage = () => {
   const studData = findStudent(rollNumber);
   const loading = inProgress !== InteractionStatus.None;
   const navigate = useNavigate();
-  const contentRef = useRef();
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
 
   useEffect(() => {
     if (!loading && !account) navigate("/", { replace: true });
   }, [loading, account, navigate]);
 
-  const viewport = document.querySelector("meta[name=viewport]");
-  const downloadPDF = () => {
-    // window.print();
-    viewport.setAttribute("content", "width=1024");
-
-    const input = contentRef.current;
-    html2canvas(input).then((canvas) => {
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF("p", "mm", "a4");
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-      pdf.save("room_allocation_details.pdf");
-      viewport.setAttribute("content", "width=device-width, initial-scale=1.0");
-    });
+  const downloadPDF = async () => {
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      // A failed logo request must not prevent downloading allocation details.
+      const logo = await fetch("/gymkhana.jpg")
+        .then((response) => response.ok ? response.arrayBuffer() : null)
+        .then((buffer) => buffer ? new Uint8Array(buffer) : undefined)
+        .catch(() => undefined);
+      createAllocationPdf(studData, { logo }).save("room_allocation_details.pdf");
+    } catch {
+      setDownloadError("Could not download the PDF. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   if (loading || !account) return <Spinner loading={true} />;
@@ -70,7 +70,6 @@ const SuccessPage = () => {
       <Spinner loading={loading}></Spinner>
 
       <div
-        ref={contentRef}
         className="p-10 max-w-[700px] m-auto bg-white mt-10 shadow-md rounded-lg"
       >
         <div
@@ -106,10 +105,11 @@ const SuccessPage = () => {
         </div>
         <hr />
         <div
-          className="mt-6 rounded-md px-4 py-3 text-center text-sm font-semibold tracking-wide"
+          className="mt-6 flex items-center justify-center gap-2 rounded-md px-4 py-3 text-center text-sm font-semibold tracking-wide"
           style={{ backgroundColor: "#EFB23C", color: "#422A0B" }}
         >
-          digitally verified on dec 2, 2026
+          <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0" color="#15803D" strokeWidth={2.5} />
+          {VERIFICATION_TEXT}
         </div>
         <div className="pt-10">
           <p>Congratulations ,</p>
@@ -154,12 +154,14 @@ const SuccessPage = () => {
           <div>IIT Patna</div>
         </div>
       </div>
+      {downloadError && <p role="alert" className="mt-4 text-center text-red-700">{downloadError}</p>}
       <div className="flex justify-center mt-5">
         <button
           onClick={downloadPDF}
-          className="px-4 py-2 bg-blue-500 text-white rounded mb-[7em]"
+          disabled={downloading}
+          className="px-4 py-2 bg-blue-500 text-white rounded mb-[7em] disabled:opacity-60"
         >
-          Download PDF
+          {downloading ? "Generating PDF…" : "Download PDF"}
         </button>
       </div>
       <Footer></Footer>
