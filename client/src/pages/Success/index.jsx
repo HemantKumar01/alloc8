@@ -105,6 +105,12 @@ const SuccessPage = () => {
           />
         </div>
         <hr />
+        <div
+          className="mt-6 rounded-md px-4 py-3 text-center text-sm font-semibold tracking-wide"
+          style={{ backgroundColor: "#EFB23C", color: "#422A0B" }}
+        >
+          digitally verified on dec 2, 2026
+        </div>
         <div className="pt-10">
           <p>Congratulations ,</p>
           <div>
